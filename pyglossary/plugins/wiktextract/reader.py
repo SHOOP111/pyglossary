@@ -476,9 +476,20 @@ class Reader:
 		ruby = example.pop("ruby", None)
 		if not textValue or not ruby:
 			return
+		# Wiktextract lists readings in text order. A repeated character
+		# can have a different reading at each occurrence.
+		parts = []
+		start = 0
 		for word, phon in ruby:
-			textValue = textValue.replace(word, f"{word}({phon})")
-		example["text"] = textValue
+			index = textValue.find(word, start)
+			if index < 0 or not word:
+				continue
+			end = index + len(word)
+			parts.append(textValue[start:end])
+			parts.append(f"({phon})")
+			start = end
+		parts.append(textValue[start:])
+		example["text"] = "".join(parts)
 
 	def _addExampleItems(
 		self,
